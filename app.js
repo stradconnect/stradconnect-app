@@ -1369,17 +1369,15 @@ function renderHubIncomingRequests(projects, acceptedInvites) {
     .then(function(res) {
       if (res.error) throw res.error;
       var projectById = {};
-      var ownerById = {};
       for (var p = 0; p < projects.length; p++) {
         projectById[String(projects[p].id)] = projects[p];
-        ownerById[String(projects[p].id)] = String(projects[p].user_id) === String(currentUserId);
       }
       var incoming = [];
       var rows = res.data || [];
       for (var i = 0; i < rows.length; i++) {
         var req = rows[i];
         if (!projectById[String(req.project_id)]) continue;
-        var targeted = ownerById[String(req.project_id)];
+        var targeted = false;
         for (var a = 0; !targeted && a < acceptedInvites.length; a++) {
           if (String(acceptedInvites[a].project_id) === String(req.project_id) &&
               String(acceptedInvites[a].discipline_id) === String(req.target_discipline_id) &&
@@ -1387,7 +1385,6 @@ function renderHubIncomingRequests(projects, acceptedInvites) {
         }
         if (!targeted) continue;
         req._projectName = projectById[String(req.project_id)].name || "Project";
-        req._projectOwner = ownerById[String(req.project_id)];
         req._dueAt = req.deadline_days ? new Date(new Date(req.created_at).getTime() + Number(req.deadline_days) * 86400000) : null;
         incoming.push(req);
       }
@@ -1414,8 +1411,8 @@ function renderHubIncomingRequests(projects, acceptedInvites) {
           openBtn.textContent = "Manage request";
           openBtn.style.cssText = "min-height:36px; padding:0 14px; border:0; border-radius:6px; background:var(--blue); color:#fff; font-weight:700; cursor:pointer;";
           openBtn.addEventListener("click", function() {
-            if (req._projectOwner && btnTabRequests) btnTabRequests.click();
-            else if (btnMyRequests) btnMyRequests.click();
+            if (btnMyRequests) btnMyRequests.click();
+            showRequestDirection("raised-to-me");
             loadProjectWorkspaceDashboard(req.project_id);
           });
           card.appendChild(info);
@@ -1788,6 +1785,13 @@ function isTargetDisciplineMember(req) {
   return false;
 }
 
+function isRequestRaisedByCurrentUser(req) {
+  var userId = String(currentUserId || activeUserId || "");
+  var userEmail = String(activeUserEmail || "").toLowerCase().trim();
+  return (!!userId && String(req.raised_by || "") === userId) ||
+    (!!userEmail && String(req.raised_by_email || "").toLowerCase().trim() === userEmail);
+}
+
 function escapeHtmlReq(str) {
   if (str === null || str === undefined) return "";
   return String(str)
@@ -2100,9 +2104,7 @@ function renderMyRequests() {
   var closedReqs = [];
   for (var i = 0; i < drawingRequestsData.length; i++) {
     var req = drawingRequestsData[i];
-    var raisedByCurrentUser = String(req.raised_by || "") === String(currentUserId || activeUserId) ||
-      String(req.raised_by_email || "").toLowerCase().trim() === String(activeUserEmail).toLowerCase().trim();
-    if (raisedByCurrentUser) {
+    if (isRequestRaisedByCurrentUser(req)) {
       if (req.status === "Closed") raisedClosedReqs.push(req);
       else raisedOpenReqs.push(req);
     }
@@ -2154,7 +2156,7 @@ function renderMyRequests() {
 }
 
 function buildRequestCard(req, isOpen, readOnly) {
-  var canClose = isPlatformOwnerJS() || isProjectCreatorAdmin || isTargetDisciplineMember(req);
+  var canClose = isTargetDisciplineMember(req) && !isRequestRaisedByCurrentUser(req);
 
   var card = document.createElement("div");
   card.className = "panel";
