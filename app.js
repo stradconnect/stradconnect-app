@@ -108,6 +108,7 @@ var reqDiscipline = document.querySelector("#reqDiscipline");
 var reqLevel = document.querySelector("#reqLevel");
 var reqTitle = document.querySelector("#reqTitle");
 var reqDescription = document.querySelector("#reqDescription");
+var reqDeadlineDays = document.querySelector("#reqDeadlineDays");
 var btnRaiseRequest = document.querySelector("#btnRaiseRequest");
 var btnMyRequests = document.querySelector("#btnMyRequests");
 var reqStatus = document.querySelector("#reqStatus");
@@ -1154,7 +1155,7 @@ function fetchAndRenderHubProjects() {
       supabase.from("project_invitations").select("project_id").eq("email", user.email.toLowerCase().trim()).eq("status", "Accepted"),
       supabase.from("project_disciplines").select("project_id"),
       supabase.from("project_drawings").select("project_id, created_at").order("created_at", { ascending: false }),
-      supabase.from("project_invitations").select("project_id, email").eq("status", "Accepted"),
+      supabase.from("project_invitations").select("project_id, email, discipline_id").eq("status", "Accepted"),
       supabase.from("notifications").select("project_id, is_read").eq("user_id", user.id).eq("is_read", false)
     ]);
   })
@@ -1302,6 +1303,7 @@ function fetchAndRenderHubProjects() {
                 '</div>';
     }
     gridContainer.innerHTML = gridHtml;
+    renderHubIncomingRequests(projectData, allAcceptedInvites);
 
     if (currentActiveProjectId === null) {
       showView("hub");
@@ -1330,6 +1332,75 @@ document.body.addEventListener("click", function(event) {
     return;
   }
 });
+
+function renderHubIncomingRequests(projects, acceptedInvites) {
+  var host = document.querySelector("#hubIncomingRequests");
+  if (!host || !supabase) return;
+  host.innerHTML = '<div style="padding:12px; color:var(--muted);">Loading requests…</div>';
+  supabase.from("drawing_requests").select("*").neq("status", "Closed")
+    .then(function(res) {
+      if (res.error) throw res.error;
+      var projectById = {};
+      var ownerById = {};
+      for (var p = 0; p < projects.length; p++) {
+        projectById[String(projects[p].id)] = projects[p];
+        ownerById[String(projects[p].id)] = String(projects[p].user_id) === String(currentUserId);
+      }
+      var incoming = [];
+      var rows = res.data || [];
+      for (var i = 0; i < rows.length; i++) {
+        var req = rows[i];
+        if (!projectById[String(req.project_id)]) continue;
+        var targeted = ownerById[String(req.project_id)];
+        for (var a = 0; !targeted && a < acceptedInvites.length; a++) {
+          if (String(acceptedInvites[a].project_id) === String(req.project_id) &&
+              String(acceptedInvites[a].discipline_id) === String(req.target_discipline_id) &&
+              String(acceptedInvites[a].email).toLowerCase().trim() === String(activeUserEmail).toLowerCase().trim()) targeted = true;
+        }
+        if (!targeted) continue;
+        req._projectName = projectById[String(req.project_id)].name || "Project";
+        req._projectOwner = ownerById[String(req.project_id)];
+        req._dueAt = req.deadline_days ? new Date(new Date(req.created_at).getTime() + Number(req.deadline_days) * 86400000) : null;
+        incoming.push(req);
+      }
+      incoming.sort(function(a, b) {
+        if (!a._dueAt && !b._dueAt) return new Date(a.created_at) - new Date(b.created_at);
+        if (!a._dueAt) return 1;
+        if (!b._dueAt) return -1;
+        return a._dueAt - b._dueAt;
+      });
+      host.innerHTML = "";
+      if (!incoming.length) {
+        host.innerHTML = '<div style="padding:14px; color:var(--muted); border:1px solid var(--line); border-radius:8px;">No open requests raised to you.</div>';
+        return;
+      }
+      for (var n = 0; n < incoming.length; n++) {
+        (function(req) {
+          var card = document.createElement("div");
+          card.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:#fbfcfb;";
+          var info = document.createElement("div");
+          var dueText = req._dueAt ? (req.deadline_days + " day" + (Number(req.deadline_days) === 1 ? "" : "s") + " · due " + req._dueAt.toLocaleDateString("en-IN")) : "No deadline set";
+          info.innerHTML = '<strong>' + escapeHtmlReq(req._projectName) + ' · ' + escapeHtmlReq(req.title) + '</strong><div style="font-size:12px; color:var(--muted); margin-top:4px;">Raised by ' + escapeHtmlReq(req.raised_by_email || "Project member") + ' · To ' + escapeHtmlReq(req.target_discipline_name || "discipline") + ' · ' + escapeHtmlReq(dueText) + '</div>';
+          var openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.textContent = "Manage request";
+          openBtn.style.cssText = "min-height:36px; padding:0 14px; border:0; border-radius:6px; background:var(--blue); color:#fff; font-weight:700; cursor:pointer;";
+          openBtn.addEventListener("click", function() {
+            if (req._projectOwner && btnTabRequests) btnTabRequests.click();
+            else if (btnMyRequests) btnMyRequests.click();
+            loadProjectWorkspaceDashboard(req.project_id);
+          });
+          card.appendChild(info);
+          card.appendChild(openBtn);
+          host.appendChild(card);
+        })(incoming[n]);
+      }
+    })
+    .catch(function(err) {
+      console.error("Hub request inbox failed:", err);
+      host.innerHTML = '<div style="padding:14px; color:#b91c1c;">Could not load requests. Apply the request deadline database migration, then refresh.</div>';
+    });
+}
 
 var currentSessionResolvedRoleGlobal = ""; // Extracted global validation pointer to lock delete privileges down
 
@@ -1854,8 +1925,10 @@ function raiseDrawingRequest() {
   var title = reqTitle.value.trim();
   var desc = reqDescription.value.trim();
   var level = reqLevel.value.trim();
+  var deadlineDays = Number(reqDeadlineDays && reqDeadlineDays.value);
   if (!dId) { reqStatus.textContent = "Select a target discipline."; reqStatus.style.color = "#b91c1c"; return; }
   if (!title) { reqStatus.textContent = "Enter a request title."; reqStatus.style.color = "#b91c1c"; return; }
+  if (!reqDeadlineDays || !Number.isInteger(deadlineDays) || deadlineDays < 1 || deadlineDays > 3650) { reqStatus.textContent = "Enter a deadline from 1 to 3650 days."; reqStatus.style.color = "#b91c1c"; return; }
 
   btnRaiseRequest.disabled = true;
   reqStatus.style.color = "#64748b";
@@ -1870,6 +1943,7 @@ function raiseDrawingRequest() {
     title: title,
     description: desc,
     level_ref: level,
+    deadline_days: deadlineDays,
     status: "Open"
   }])
   .then(function(r) {
@@ -1877,6 +1951,7 @@ function raiseDrawingRequest() {
     reqTitle.value = "";
     reqDescription.value = "";
     reqLevel.value = "";
+    reqDeadlineDays.value = "7";
     reqStatus.textContent = "Request raised.";
     notifyRequestParties({ target_discipline_id: dId, raised_by_email: activeUserEmail }, "drawing_request", "New drawing request", disciplineNameForEmail(activeUserEmail) + " requested: " + title + (dName ? " (to " + dName + ")" : ""), currentUserId);
     return supabase.from("drawing_requests").select("*").eq("project_id", currentActiveProjectId).order("created_at", { ascending: false });
@@ -2039,6 +2114,10 @@ function buildRequestCard(req, isOpen, readOnly) {
   var metaText = "To: " + (req.target_discipline_name || "—");
   metaText += "  •  Raised by: " + disciplineNameForEmail(req.raised_by_email);
   metaText += "  •  " + new Date(req.created_at).toLocaleString();
+  if (req.deadline_days) {
+    var dueAt = new Date(new Date(req.created_at).getTime() + Number(req.deadline_days) * 86400000);
+    metaText += "  •  Deadline: " + req.deadline_days + " day" + (Number(req.deadline_days) === 1 ? "" : "s") + " (" + dueAt.toLocaleDateString("en-IN") + ")";
+  }
   meta.textContent = metaText;
   left.appendChild(titleEl);
   left.appendChild(meta);
