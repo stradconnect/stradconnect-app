@@ -73,6 +73,13 @@
 
         <div id="projectCardsGrid" class="project-cards-grid">
           </div>
+        <section class="panel" style="margin-top:24px;">
+          <div class="section-title">
+            <h2>Requests Raised To Me</h2>
+            <span>Open drawing requests across your projects, ordered by nearest deadline.</span>
+          </div>
+          <div id="hubIncomingRequests" style="display:flex; flex-direction:column; gap:10px; margin-top:12px;"></div>
+        </section>
       </section>
 
       <section id="viewCreation">
@@ -314,6 +321,10 @@
                 <input id="reqLevel" class="edit-modal-input" style="width:100%; min-height:42px; border:1px solid var(--line); border-radius:8px; padding:0 11px; background:#fbfcfb; color:var(--ink);" placeholder="e.g. First Floor Slab" />
               </label>
             </div>
+            <label style="display:flex; flex-direction:column; gap:6px; color:var(--muted); font-size:13px; margin-top:12px; max-width:220px;">
+              <span>Deadline (days)</span>
+              <input id="reqDeadlineDays" class="edit-modal-input" type="number" min="1" max="3650" step="1" value="7" required style="width:100%; min-height:42px; border:1px solid var(--line); border-radius:8px; padding:0 11px; background:#fbfcfb; color:var(--ink);" />
+            </label>
             <label style="display:flex; flex-direction:column; gap:6px; color:var(--muted); font-size:13px; margin-top:12px;">
               <span>Request Title</span>
               <input id="reqTitle" class="edit-modal-input" style="width:100%; min-height:42px; border:1px solid var(--line); border-radius:8px; padding:0 11px; background:#fbfcfb; color:var(--ink);" placeholder="e.g. Structural drawing for 1st floor slab" />
