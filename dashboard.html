@@ -370,6 +370,29 @@
         <div id="tabContentMyRequests" style="display: none;">
           <div class="panel" style="margin-bottom: 24px;">
             <div class="section-title">
+              <h2>Requests Raised By Me</h2>
+              <span>Drawing / update requests you submitted.</span>
+            </div>
+          </div>
+
+          <div style="margin-bottom:24px;">
+            <div class="section-title" style="padding:0 0 10px 0; margin-bottom:12px;">
+              <h2 id="raisedByMeOpenTitle">Open Requests Raised By Me</h2>
+              <span>Requests you raised that are still open.</span>
+            </div>
+            <div id="raisedByMeOpenRequestsList" style="display:flex; flex-direction:column; gap:12px;"></div>
+          </div>
+
+          <div style="margin-bottom:28px;">
+            <div class="section-title" style="padding:0 0 10px 0; margin-bottom:12px;">
+              <h2>Closed Requests Raised By Me</h2>
+              <span>Requests you raised that have been closed.</span>
+            </div>
+            <div id="raisedByMeClosedRequestsList" style="display:flex; flex-direction:column; gap:12px;"></div>
+          </div>
+
+          <div class="panel" style="margin-bottom:24px;">
+            <div class="section-title">
               <h2>Requests Raised To Me</h2>
               <span>Drawing / update requests where you are the targeted discipline. Reply with status and close once fulfilled.</span>
             </div>
@@ -385,7 +408,7 @@
 
           <div id="myClosedRequestsWrap">
             <div class="section-title" style="padding: 0 0 10px 0; margin-bottom: 12px;">
-              <h2>Resolved Requests To Me</h2>
+              <h2>Resolved Requests By Me</h2>
               <span>Requests you have closed.</span>
             </div>
             <div id="myClosedRequestsList" style="display:flex; flex-direction:column; gap:12px;"></div>
