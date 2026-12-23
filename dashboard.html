@@ -12,7 +12,8 @@
     <link rel="stylesheet" href="styles.css" />
     <style>
       #viewHub .topbar,
-      #viewCreation .topbar {
+      #viewCreation .topbar,
+      #viewRequests .topbar {
         background: var(--panel);
         border: 1px solid var(--line);
         border-radius: 8px;
@@ -40,6 +41,7 @@
       <nav class="nav">
         <button id="navCreateProject" class="active">➕ Create Project</button>
         <button id="navYourProjects">📂 Your Projects</button>
+        <button id="navRequests">📝 Requests</button>
 
         <div id="sidebarProjectTree" class="sidebar-tree-container">
           </div>
@@ -73,7 +75,16 @@
 
         <div id="projectCardsGrid" class="project-cards-grid">
           </div>
-        <section class="panel" style="margin-top:24px;">
+      </section>
+
+      <section id="viewRequests" style="display:none;">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Cross-project inbox</p>
+            <h1>Requests</h1>
+          </div>
+        </header>
+        <section class="panel">
           <div class="section-title">
             <h2>Requests Raised To Me</h2>
             <span>Open drawing requests across your projects, ordered by nearest deadline.</span>
