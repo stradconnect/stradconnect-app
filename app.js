@@ -118,6 +118,9 @@ var closedRequestsList = document.querySelector("#closedRequestsList");
 var openRequestsTitle = document.querySelector("#openRequestsTitle");
 var openRequestsSub = document.querySelector("#openRequestsSub");
 var tabContentMyRequests = document.querySelector("#tabContentMyRequests");
+var raisedByMeOpenRequestsList = document.querySelector("#raisedByMeOpenRequestsList");
+var raisedByMeClosedRequestsList = document.querySelector("#raisedByMeClosedRequestsList");
+var raisedByMeOpenTitle = document.querySelector("#raisedByMeOpenTitle");
 var myOpenRequestsList = document.querySelector("#myOpenRequestsList");
 var myClosedRequestsList = document.querySelector("#myClosedRequestsList");
 var myOpenTitle = document.querySelector("#myOpenTitle");
@@ -2064,18 +2067,47 @@ function renderDrawingRequests() {
 }
 
 function renderMyRequests() {
-  if (!myOpenRequestsList || !myClosedRequestsList) return;
+  if (!myOpenRequestsList || !myClosedRequestsList || !raisedByMeOpenRequestsList || !raisedByMeClosedRequestsList) return;
+  raisedByMeOpenRequestsList.innerHTML = "";
+  raisedByMeClosedRequestsList.innerHTML = "";
   myOpenRequestsList.innerHTML = "";
   myClosedRequestsList.innerHTML = "";
 
+  var raisedOpenReqs = [];
+  var raisedClosedReqs = [];
   var openReqs = [];
   var closedReqs = [];
   for (var i = 0; i < drawingRequestsData.length; i++) {
     var req = drawingRequestsData[i];
-    if (!isTargetDisciplineMember(req)) continue;
-    if (req.status === "Closed") closedReqs.push(req);
-    else openReqs.push(req);
+    var raisedByCurrentUser = String(req.raised_by || "") === String(currentUserId || activeUserId) ||
+      String(req.raised_by_email || "").toLowerCase().trim() === String(activeUserEmail).toLowerCase().trim();
+    if (raisedByCurrentUser) {
+      if (req.status === "Closed") raisedClosedReqs.push(req);
+      else raisedOpenReqs.push(req);
+    }
+    if (isTargetDisciplineMember(req)) {
+      if (req.status === "Closed") closedReqs.push(req);
+      else openReqs.push(req);
+    }
   }
+
+  if (raisedByMeOpenTitle) raisedByMeOpenTitle.textContent = "Open Requests Raised By Me (" + raisedOpenReqs.length + ")";
+  if (!raisedOpenReqs.length) {
+    var raisedOpenEmpty = document.createElement("div");
+    raisedOpenEmpty.className = "panel";
+    raisedOpenEmpty.style.cssText = "padding:18px; color:var(--muted); font-size:14px;";
+    raisedOpenEmpty.textContent = "You have no open requests that you raised.";
+    raisedByMeOpenRequestsList.appendChild(raisedOpenEmpty);
+  }
+  for (var ra = 0; ra < raisedOpenReqs.length; ra++) raisedByMeOpenRequestsList.appendChild(buildRequestCard(raisedOpenReqs[ra], true, false));
+  if (!raisedClosedReqs.length) {
+    var raisedClosedEmpty = document.createElement("div");
+    raisedClosedEmpty.className = "panel";
+    raisedClosedEmpty.style.cssText = "padding:18px; color:var(--muted); font-size:14px;";
+    raisedClosedEmpty.textContent = "You have no closed requests that you raised.";
+    raisedByMeClosedRequestsList.appendChild(raisedClosedEmpty);
+  }
+  for (var rb = 0; rb < raisedClosedReqs.length; rb++) raisedByMeClosedRequestsList.appendChild(buildRequestCard(raisedClosedReqs[rb], false, true));
 
   if (myOpenTitle) {
     myOpenTitle.textContent = "Open Requests To Me (" + openReqs.length + ")";
