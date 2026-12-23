@@ -118,6 +118,10 @@ var closedRequestsList = document.querySelector("#closedRequestsList");
 var openRequestsTitle = document.querySelector("#openRequestsTitle");
 var openRequestsSub = document.querySelector("#openRequestsSub");
 var tabContentMyRequests = document.querySelector("#tabContentMyRequests");
+var btnRequestsRaisedByMe = document.querySelector("#btnRequestsRaisedByMe");
+var btnRequestsRaisedToMe = document.querySelector("#btnRequestsRaisedToMe");
+var requestsRaisedByMePanel = document.querySelector("#requestsRaisedByMePanel");
+var requestsRaisedToMePanel = document.querySelector("#requestsRaisedToMePanel");
 var raisedByMeOpenRequestsList = document.querySelector("#raisedByMeOpenRequestsList");
 var raisedByMeClosedRequestsList = document.querySelector("#raisedByMeClosedRequestsList");
 var raisedByMeOpenTitle = document.querySelector("#raisedByMeOpenTitle");
@@ -125,6 +129,23 @@ var myOpenRequestsList = document.querySelector("#myOpenRequestsList");
 var myClosedRequestsList = document.querySelector("#myClosedRequestsList");
 var myOpenTitle = document.querySelector("#myOpenTitle");
 var myOpenSub = document.querySelector("#myOpenSub");
+
+function showRequestDirection(direction) {
+  var raisedByMe = direction === "raised-by-me";
+  if (requestsRaisedByMePanel) requestsRaisedByMePanel.style.display = raisedByMe ? "block" : "none";
+  if (requestsRaisedToMePanel) requestsRaisedToMePanel.style.display = raisedByMe ? "none" : "block";
+  if (btnRequestsRaisedByMe) {
+    btnRequestsRaisedByMe.classList.toggle("active", raisedByMe);
+    btnRequestsRaisedByMe.setAttribute("aria-selected", raisedByMe ? "true" : "false");
+  }
+  if (btnRequestsRaisedToMe) {
+    btnRequestsRaisedToMe.classList.toggle("active", !raisedByMe);
+    btnRequestsRaisedToMe.setAttribute("aria-selected", raisedByMe ? "false" : "true");
+  }
+}
+
+if (btnRequestsRaisedByMe) btnRequestsRaisedByMe.addEventListener("click", function() { showRequestDirection("raised-by-me"); });
+if (btnRequestsRaisedToMe) btnRequestsRaisedToMe.addEventListener("click", function() { showRequestDirection("raised-to-me"); });
 
 function activateTab(activeBtn, activeContent, others) {
   activeContent.style.display = "block";
