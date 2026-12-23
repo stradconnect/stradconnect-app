@@ -91,6 +91,7 @@ var supabase = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPA
 var viewHub = document.querySelector("#viewHub");
 var viewCreation = document.querySelector("#viewCreation");
 var viewDashboard = document.querySelector("#viewDashboard");
+var viewRequests = document.querySelector("#viewRequests");
 
 // Dashboard Tabs (If present in HTML)
 var btnTabFolders = document.querySelector("#btnTabFolders");
@@ -304,6 +305,7 @@ document.addEventListener("click", function(e) {
 // Navigation Sidebar Targets
 var navYourProjects = document.querySelector("#navYourProjects");
 var navCreateProject = document.querySelector("#navCreateProject");
+var navRequests = document.querySelector("#navRequests");
 var hubCreateProjectBtn = document.querySelector("#hubCreateProjectBtn");
 var sidebarProjectTree = document.querySelector("#sidebarProjectTree");
 var dashDeleteProjectBtn = document.querySelector("#dashDeleteProjectBtn");
@@ -389,6 +391,7 @@ function showView(target, specificProjectId) {
   if (viewHub) viewHub.style.setProperty("display", target === "hub" ? "block" : "none", "important");
   if (viewCreation) viewCreation.style.setProperty("display", target === "create" ? "block" : "none", "important");
   if (viewDashboard) viewDashboard.style.setProperty("display", target === "dashboard" ? "block" : "none", "important");
+  if (viewRequests) viewRequests.style.setProperty("display", target === "requests" ? "block" : "none", "important");
 
   if (target === "dashboard") { try { initDrawingRequests(); } catch (e) { console.error("initDrawingRequests error:", e); } }
 
@@ -398,6 +401,7 @@ function showView(target, specificProjectId) {
 
   if (navYourProjects) navYourProjects.classList.toggle("active", target === "hub");
   if (navCreateProject) navCreateProject.classList.toggle("active", target === "create");
+  if (navRequests) navRequests.classList.toggle("active", target === "requests");
 
   var treeLinks = document.querySelectorAll(".tree-project-link");
   for (var i = 0; i < treeLinks.length; i++) {
@@ -4173,6 +4177,12 @@ if (navYourProjects) {
   navYourProjects.addEventListener("click", function() {
     fetchAndRenderHubProjects();
     showView("hub");
+  });
+}
+
+if (navRequests) {
+  navRequests.addEventListener("click", function() {
+    showView("requests");
   });
 }
 
